@@ -21,7 +21,7 @@ Fetches the latest jobs from top platforms and sends them directly to your Teleg
 
 
 ## Setup
-To install the project locally on your computer, execute the following commands in a terminal:
+Requires Python 3.13. To install the project locally on your computer, execute the following commands in a terminal:
 ```bash
 git clone https://github.com/Illya-Maznitskiy/job-notifier.git
 cd job-notifier
@@ -29,6 +29,18 @@ python -m venv venv
 venv\Scripts\activate (on Windows)
 source venv/bin/activate (on macOS)
 pip install -r requirements.txt
+```
+
+Or with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+```bash
+uv venv --python 3.13
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+uv pip install -r requirements.txt
+```
+
+Then install the browser for scrapers:
+```bash
+playwright install chromium
 ```
 
 
@@ -68,8 +80,9 @@ python -m main
 
 ## Run with Docker
 Make sure Docker Desktop is running, this command builds the image and runs the job scraper in a container.
-```
-docker build -t job-notifier . ; docker run --rm job-notifier
+```bash
+docker build -t job-notifier .
+docker run --rm --env-file .env -p 8000:8000 job-notifier
 ```
 
 
