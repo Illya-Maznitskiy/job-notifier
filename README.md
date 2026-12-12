@@ -4,30 +4,34 @@
 ## Description
 Fetches the latest jobs from top platforms and sends them directly to your Telegram
 
+<img src="screenshots/telegram_bot.png" alt="Telegram Bot" width="600">
+
 
 ## Technologies Used
 - Python
 - FastAPI
 - Playwright
 - Aiogram
-- Smtplib
-- Logging
+- PostgreSQL
+- SQLAlchemy
+- Alembic
+- Docker
 
 
 ## Features
 - Fetches jobs from multiple platforms
 - Sends filtered job listings via Telegram
-- Emails top 10 jobs using SMTP
+- Scores jobs by your weighted keywords
 
 
 ## Setup
-Requires Python 3.13. To install the project locally on your computer, execute the following commands in a terminal:
+Requires Python 3.13.
 ```bash
 git clone https://github.com/Illya-Maznitskiy/job-notifier.git
 cd job-notifier
 python -m venv venv
 venv\Scripts\activate (on Windows)
-source venv/bin/activate (on macOS)
+source venv/bin/activate (on macOS/Linux)
 pip install -r requirements.txt
 ```
 
@@ -44,11 +48,11 @@ playwright install chromium
 ```
 
 
-# .env file
+## .env file
 Create `.env` file in root by the [.env.sample](.env.sample).
 
 
-# Database
+## Database
 You can use your hosted PostgreSQL database or create one locally.
 
 Local database script (Make sure PostgreSQL is installed):
@@ -58,7 +62,7 @@ CREATE DATABASE job_notifier;
 ```
 
 
-# Database migrations
+## Database migrations
 After setting your db use this to set all models:
 ```bash
 alembic upgrade head
@@ -66,9 +70,10 @@ alembic upgrade head
 
 
 ## Tests
-You can run flake8 linter using the following commands:
+Run the linter and tests:
 ```bash
 flake8
+pytest
 ```
 
 
@@ -79,22 +84,12 @@ python -m main
 
 
 ## Run with Docker
-Make sure Docker Desktop is running, this command builds the image and runs the job scraper in a container.
+Make sure Docker is running:
 ```bash
 docker build -t job-notifier .
 docker run --rm --env-file .env -p 8000:8000 job-notifier
 ```
 
 
-## Screenshots
-### Data
-![Data](screenshots/data.png)
-
-### Telegram Bot
-![Telegram Bot](screenshots/telegram_bot.png)
-
-### Logging
-![Logging](screenshots/logging.png)
-
-### DB Schema
+## DB Schema
 ![DB Schema](screenshots/db_schema.png)
