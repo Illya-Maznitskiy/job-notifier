@@ -1,5 +1,5 @@
 # Use official Python image (slim variant to keep size small)
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 # Install system dependencies for Playwright + other tools
 RUN apt-get update && apt-get install -y \
@@ -40,4 +40,4 @@ EXPOSE 8000
 # ENV NO_FLUFF_HEADLESS=true
 
 # Default command to run your main script
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["python", "-m", "main"]

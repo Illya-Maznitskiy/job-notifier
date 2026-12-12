@@ -1,0 +1,20 @@
+# Secrets (pass with --env-file instead)
+.env
+
+# Local environments and caches
+.venv
+venv
+__pycache__
+.mypy_cache
+.pytest_cache
+
+# Git and IDE
+.git
+.github
+.idea
+
+# Log files (keep logs/logger.py, it's code)
+logs/*.log
+
+# Not needed to run the app
+screenshots
