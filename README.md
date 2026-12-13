@@ -4,6 +4,8 @@
 ## Description
 Fetches the latest jobs from top platforms and sends them directly to your Telegram
 
+👉 Try the bot: [@Quick_Jobs_Bot](https://t.me/Quick_Jobs_Bot)
+
 <img src="screenshots/telegram_bot.png" alt="Telegram Bot" width="600">
 
 
