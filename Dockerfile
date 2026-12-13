@@ -1,5 +1,6 @@
 # Use official Python image (slim variant to keep size small)
 FROM python:3.13-slim
+LABEL app=job-notifier
 
 # Set working directory inside container
 WORKDIR /app
