@@ -25,10 +25,10 @@ async def health_check(request: Request) -> dict:
 
 
 async def log_memory_periodically() -> None:
-    """Log memory usage every 60 seconds."""
+    """Log memory usage every 15 minutes."""
     while True:
         log_resources()
-        await asyncio.sleep(60)
+        await asyncio.sleep(15 * 60)
 
 
 @asynccontextmanager

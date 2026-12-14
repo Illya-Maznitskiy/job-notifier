@@ -5,6 +5,8 @@ git pull
 docker build -t job-notifier .
 docker rm -f job-notifier 2>/dev/null || true   # remove old bot
 docker run -d --name job-notifier --restart unless-stopped \
+  --memory=1g --cpus=1 \
+  --log-opt max-size=10m --log-opt max-file=3 \
   --env-file .env -p 8000:8000 job-notifier     # start new bot
 docker image prune -f --filter "label=app=job-notifier"   # delete old images
 sleep 5                                  # let the bot start
