@@ -60,8 +60,14 @@ def fetch_jooble_jobs(max_jobs: int = JOOBLE_MAX_JOBS) -> List[Dict[str, Any]]:
             response: requests.Response = requests.post(api_url, json=payload)
             response.raise_for_status()
             jobs: List[Dict[str, Any]] = response.json().get("jobs", [])
+        except requests.HTTPError as http_err:
+            # Never log the error text: the URL contains the API key
+            status = http_err.response.status_code
+            logger.error(f"Jooble API request failed: status {status}")
+            jobs = []
         except Exception as req_err:
-            logger.error(f"Jooble API request failed: {req_err}")
+            err_type = type(req_err).__name__
+            logger.error(f"Jooble API request failed: {err_type}")
             jobs = []
 
         logger.info(f"Fetched {len(jobs)} jobs from page {page}")
