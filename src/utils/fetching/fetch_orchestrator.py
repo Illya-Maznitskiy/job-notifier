@@ -3,7 +3,6 @@ import asyncio
 from src.fetchers.justjoin.justjoin import (
     run_fetch_and_save_jobs as fetch_justjoin,
 )
-from src.fetchers.djinni.djinni import run_fetch_and_save_jobs as fetch_djinni
 from src.fetchers.nofluff.nofluff import (
     run_fetch_and_save_jobs as fetch_nofluff,
 )
@@ -22,7 +21,7 @@ from src.utils.resources_logging import log_resources
 
 FETCHERS = {
     "justjoin": fetch_justjoin,
-    "djinni": fetch_djinni,
+    # djinni runs hourly in djinni_loop (RSS keeps only newest 100)
     "nofluff": fetch_nofluff,
     "pracuj": fetch_pracuj,
     "dou": fetch_dou,

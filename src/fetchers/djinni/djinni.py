@@ -1,41 +1,36 @@
-import asyncio
-from typing import List, Dict, Any
+from typing import Any, Dict, List
+
+from sqlalchemy import select
 
 from src.db.db import AsyncSessionLocal
-from src.fetchers.djinni.fetcher import fetch_jobs
+from src.db.models.job import Job
+from src.fetchers.djinni.fetcher import enrich_jobs, fetch_rss_jobs
 from src.fetchers.save_jobs import save_jobs_to_db
 from logs.logger import logger
 
 
 async def run_fetch_and_save_jobs() -> List[Dict[str, Any]]:
-    """Fetch Djinni jobs and save them to database."""
-    logger.info("-" * 60)
-    logger.info("Starting full fetch and save operation")
-
-    try:
-        jobs = await fetch_jobs()
-    except Exception as fetch_err:
-        logger.exception(f"Error fetching jobs: {fetch_err}")
-        return []
-
+    """Fetch Djinni RSS, enrich only new jobs, save to database."""
+    jobs = await fetch_rss_jobs()
     if not jobs:
         logger.info("No jobs fetched from Djinni.")
         return []
 
     try:
-        # Save fetched jobs asynchronously
+        urls = [str(j["url"]) for j in jobs]
+        async with AsyncSessionLocal() as session:
+            result = await session.execute(
+                select(Job.url).where(Job.url.in_(urls))
+            )
+            known = {row[0] for row in result.all()}
+
+        await enrich_jobs([j for j in jobs if j["url"] not in known])
+
         async with AsyncSessionLocal() as session:
             await save_jobs_to_db(jobs, session)
-    except Exception as save_err:
-        logger.exception(f"Error saving jobs: {save_err}")
+    except Exception as err:
+        logger.exception(f"Error saving Djinni jobs: {err}")
         return []
 
-    logger.info("Djinni job fetch process completed.")
+    logger.info(f"Djinni done: {len(jobs)} jobs, {len(known)} already known")
     return jobs
-
-
-if __name__ == "__main__":
-    try:
-        asyncio.run(run_fetch_and_save_jobs())
-    except Exception as main_err:
-        logger.exception(f"Unhandled error in main: {main_err}")

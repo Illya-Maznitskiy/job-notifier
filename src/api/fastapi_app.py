@@ -9,7 +9,7 @@ import uvicorn
 from logs.logger import logger
 from src.api.notifications_scheduler import notify_at_10am_daily
 from src.telegram.telegram_bot import start_bot
-from src.utils.fetching.job_loop import job_process_loop
+from src.utils.fetching.job_loop import djinni_loop, job_process_loop
 from src.utils.resources_logging import log_resources
 
 app = FastAPI()
@@ -42,6 +42,9 @@ async def lifespan(_fastapi_app: FastAPI) -> AsyncIterator[None]:
 
     logger.info("Starting background job loop")
     asyncio.create_task(job_process_loop())
+
+    logger.info("Starting hourly Djinni loop")
+    asyncio.create_task(djinni_loop())
 
     logger.info("Starting daily notifications at 10 AM UTC")
     asyncio.create_task(notify_at_10am_daily())

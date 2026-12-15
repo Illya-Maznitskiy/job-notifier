@@ -2,7 +2,8 @@
 
 # URLS
 JUST_JOIN_URL = "https://justjoin.it/job-offers/remote?"
-DJINNI_URL = "https://djinni.co/jobs/?&employment=remote"
+DJINNI_URL = "https://djinni.co/jobs/rss/?employment=remote"
+DJINNI_INTERVAL_HOURS = 1
 NO_FLUFF_URL = "https://nofluffjobs.com/pl/praca-zdalna/"
 PRACUJ_URL = "https://www.pracuj.pl/praca/praca%20zdalna;wm,home-office"
 DOU_URL = "https://jobs.dou.ua/vacancies/?remote&"
@@ -34,7 +35,6 @@ JOOBLE_DATE = None
 
 # use True or False
 JUST_JOIN_HEADLESS = True
-DJINNI_HEADLESS = True
 NO_FLUFF_HEADLESS = True
 PRACUJ_HEADLESS = True
 DOU_HEADLESS = True

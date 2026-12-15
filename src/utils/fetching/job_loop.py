@@ -2,7 +2,9 @@ import asyncio
 from datetime import datetime, timedelta
 
 from logs.logger import logger
+from src.config import DJINNI_INTERVAL_HOURS
 from src.db.db import AsyncSessionLocal
+from src.fetchers.djinni.djinni import run_fetch_and_save_jobs as fetch_djinni
 from src.utils.fetching.fetch_orchestrator import run_all_fetchers
 from src.utils.job_cleanup import delete_old_jobs
 from src.utils.resources_logging import log_resources
@@ -49,6 +51,17 @@ async def job_process_loop() -> None:
             logger.info(f"Next job processing will be at {next_run_time}")
 
         await asyncio.sleep(sleep_seconds)
+
+
+async def djinni_loop() -> None:
+    """Fetch Djinni RSS every hour."""
+    await asyncio.sleep(3 * 60)
+    while True:
+        try:
+            await fetch_djinni()
+        except Exception as e:
+            logger.warning(f"Djinni fetch failed: {e}")
+        await asyncio.sleep(DJINNI_INTERVAL_HOURS * 60 * 60)
 
 
 if __name__ == "__main__":
