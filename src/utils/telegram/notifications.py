@@ -1,6 +1,7 @@
 import random
 from datetime import date
 
+from aiogram.exceptions import TelegramForbiddenError
 from sqlalchemy import select
 
 from logs.logger import logger
@@ -28,6 +29,10 @@ async def send_notification(user: User) -> None:
 
         user.last_notification_date = date.today()
         logger.info(f"Notification sent to user {telegram_id}")
+    except TelegramForbiddenError:
+        # Stops daily retries; blocked user then follows inactivity rules
+        user.last_notification_date = date.today()
+        logger.info(f"User {user.telegram_id} blocked the bot, skipped")
     except Exception as e:
         logger.error(f"Failed sending notification: {e}")
 
