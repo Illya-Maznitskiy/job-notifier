@@ -74,10 +74,10 @@ def truncate_title(title: str, max_length: int = 100) -> str:
 
 
 def escape_markdown(text: str) -> str:
-    """Escape Markdown special characters."""
+    """Escape legacy Markdown special characters."""
     if not text:
         return ""
-    escape_chars = r"_*[]()~`>#+-=|{}.!"
+    escape_chars = r"_*`["
     return re.sub(f"([{re.escape(escape_chars)}])", r"\\\1", text)
 
 
