@@ -28,7 +28,7 @@ from src.telegram.job_utils import (
 )
 
 
-MAX_VACANCIES_PER_DAY = 7
+MAX_VACANCIES_PER_DAY = 30
 
 
 async def send_vacancy_to_user(

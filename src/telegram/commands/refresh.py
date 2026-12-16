@@ -14,7 +14,7 @@ from src.telegram.job_utils import get_or_create_user
 from src.utils.telegram.job_filter import refresh_user_jobs
 
 
-MAX_REFRESH_PER_DAY = 3
+MAX_REFRESH_PER_DAY = 10
 
 
 @dp.message(Command("refresh"))
