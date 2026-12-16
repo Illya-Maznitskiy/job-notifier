@@ -72,13 +72,14 @@ READY_VACANCY_GIFS = [
     "https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3eWVpdmR4MWV1cHhzNzV4NThsZndjd29uZmdndDAwb2c3OGV2NGRrMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/VbnUQpnihPSIgIXuZv/giphy.gif",
 ]
 
+# Filled with {count} and {keywords}
 NOTIFICATION_MESSAGES = [
-    "Hey, check new jobs! Try /refresh 👀",
-    "Latest jobs? Run /refresh 😎",
-    "Don’t miss jobs! Use /refresh 🔥",
-    "Don’t snooze! Use /refresh 😴",
-    "Opportunities are waiting! /refresh ✨",
-    "Jobs incoming! /refresh 🚀",
+    "Hey, {count} new jobs for {keywords}! Try /vacancy 👀",
+    "{count} fresh jobs for {keywords}? Run /vacancy 😎",
+    "Don’t miss {count} jobs for {keywords}! Use /vacancy 🔥",
+    "Don’t snooze! {count} jobs for {keywords} 👉 /vacancy 😴",
+    "{count} opportunities for {keywords} are waiting! /vacancy ✨",
+    "{count} jobs incoming for {keywords}! /vacancy 🚀",
 ]
 NOTIFICATION_GIFS = [
     "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDlrOWdqMmpicnJ0cGpidTd4Mmd0MHBkbjlnZ3Y3OGluaW0xbmg4eCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fUQ4rhUZJYiQsas6WD/giphy.gif",
