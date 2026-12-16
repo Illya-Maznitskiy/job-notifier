@@ -3,13 +3,28 @@ import re
 from datetime import datetime, timezone
 from typing import List, Tuple
 
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import SCORE_THRESHOLD
+from src.db.crud.user_filtered_jobs import create_user_filtered_jobs
 from src.db.crud.user_keyword import get_user_all_keywords
 from src.db.models.job import Job
+from src.db.models.user_filtered_job import UserFilteredJob
+from src.db.models.user_region import UserRegion
 from logs.logger import logger
 from src.telegram.bot_config import MAX_FILTERED_JOBS
+
+REGION_MAP = {
+    "robota_ua": "Ukraine",
+    "djinni": "Ukraine",
+    "dou": "Ukraine",
+    "justjoin": "Poland",
+    "nofluff": "Poland",
+    "pracuj": "Poland",
+    "bulldog": "Poland",
+    "jooble": "All",
+}
 
 
 def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
@@ -90,6 +105,38 @@ async def filter_jobs_for_user(
     except Exception as e:
         logger.warning(f"Failed to filter jobs for user {telegram_id}: {e}")
         return []
+
+
+async def refresh_user_jobs(
+    session: AsyncSession, user_id: int, telegram_id: int, jobs: List[Job]
+) -> List[Tuple[Job, int]]:
+    """Filter jobs by region and keywords, save for browsing."""
+    result = await session.execute(
+        select(UserRegion.region).where(UserRegion.user_id == user_id)
+    )
+    region = result.scalar()  # None if not set
+
+    # URL-based region filtering
+    if region and region != "all":
+        allowed = [key for key, reg in REGION_MAP.items() if reg == region]
+        jobs = [j for j in jobs if any(key in j.url for key in allowed)]
+
+    filtered_jobs = await filter_jobs_for_user(
+        session, user_id, telegram_id, jobs
+    )
+    if not filtered_jobs:
+        return []
+
+    # Replace old filtered jobs with new ones
+    await session.execute(
+        delete(UserFilteredJob).where(UserFilteredJob.user_id == user_id)
+    )
+    entries = [
+        UserFilteredJob(user_id=user_id, job_id=job.id, score=score)
+        for job, score in filtered_jobs
+    ]
+    await create_user_filtered_jobs(session, entries)
+    return filtered_jobs
 
 
 async def main() -> None:

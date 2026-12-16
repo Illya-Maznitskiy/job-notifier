@@ -1,37 +1,20 @@
 from datetime import date
 
 from aiogram import types
-from sqlalchemy import select, delete
+from sqlalchemy import select
 
 from src.db.crud.user_keyword import get_user_all_keywords
 from src.db.db import AsyncSessionLocal
 from src.db.models.job import Job
-from src.db.models.user_filtered_job import UserFilteredJob
 from logs.logger import logger
-from src.db.models.user_region import UserRegion
 from src.telegram.bot_config import dp
 from aiogram.filters import Command
 
 from src.telegram.job_utils import get_or_create_user
-from src.utils.telegram.job_filter import filter_jobs_for_user
-from src.db.crud.user_filtered_jobs import (
-    create_user_filtered_jobs,
-)
+from src.utils.telegram.job_filter import refresh_user_jobs
 
 
 MAX_REFRESH_PER_DAY = 3
-
-
-REGION_MAP = {
-    "robota_ua": "Ukraine",
-    "djinni": "Ukraine",
-    "dou": "Ukraine",
-    "justjoin": "Poland",
-    "nofluff": "Poland",
-    "pracuj": "Poland",
-    "bulldog": "Poland",
-    "jooble": "All",
-}
 
 
 @dp.message(Command("refresh"))
@@ -95,30 +78,8 @@ async def refresh_jobs(message: types.Message) -> None:
 
             await message.answer("⏳ Filtering jobs, please wait…")
 
-            # Get user's region
-            result = await session.execute(
-                select(UserRegion.region).where(UserRegion.user_id == user_id)
-            )
-            region = result.scalar()  # None if not set
-
-            # Fetch all jobs
-            all_jobs = await session.execute(select(Job))
-            jobs = list(all_jobs.scalars())
-
-            # URL-based region filtering
-            if region and region != "all":
-                allowed_keys = [
-                    key for key, reg in REGION_MAP.items() if reg == region
-                ]
-                jobs = [
-                    job
-                    for job in jobs
-                    if any(key in job.url for key in allowed_keys)
-                ]
-
-            # Filter jobs for the user (returns list of tuples: (job, score))
-            logger.info(f"Starting job filtering for user {telegram_id}")
-            filtered_jobs = await filter_jobs_for_user(
+            jobs = list((await session.execute(select(Job))).scalars())
+            filtered_jobs = await refresh_user_jobs(
                 session, user_id, telegram_id, jobs
             )
             if not filtered_jobs:
@@ -139,25 +100,6 @@ async def refresh_jobs(message: types.Message) -> None:
                     f"{[kw.keyword for kw in keywords]}"
                 )
                 return
-
-            logger.info(f"Filtering done, found {len(filtered_jobs)} jobs")
-
-            # Delete old filtered jobs for this user
-            logger.info(f"Deleting old filtered jobs for user {telegram_id}")
-            await session.execute(
-                delete(UserFilteredJob).where(
-                    UserFilteredJob.user_id == user_id
-                )
-            )
-            await session.commit()
-
-            # Save new filtered jobs to DB using CRUD
-            logger.info("Saving new filtered vacancies to DB")
-            entries = [
-                UserFilteredJob(user_id=user_id, job_id=job.id, score=score)
-                for job, score in filtered_jobs
-            ]
-            await create_user_filtered_jobs(session, entries)
 
             await message.answer(
                 f"✅ Found {len(filtered_jobs)} relevant jobs. Use "
