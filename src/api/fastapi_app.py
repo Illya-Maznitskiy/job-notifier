@@ -15,7 +15,7 @@ from src.telegram.telegram_bot import start_bot
 from src.utils.fetching.job_loop import djinni_loop, job_process_loop
 from src.utils.resources_logging import log_resources
 
-app = FastAPI()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 
 async def ping_db() -> None:
