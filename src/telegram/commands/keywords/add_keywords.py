@@ -22,7 +22,7 @@ from src.telegram.job_utils import (
 )
 
 
-MAX_KEYWORDS = 5
+MAX_KEYWORDS = 10
 
 
 class AddKeywordStates(StatesGroup):
