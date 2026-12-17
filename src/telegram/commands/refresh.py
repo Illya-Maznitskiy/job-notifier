@@ -105,9 +105,6 @@ async def refresh_jobs(message: types.Message) -> None:
                 f"✅ Found {len(filtered_jobs)} relevant jobs. Use "
                 f"/vacancy to get your jobs"
             )
-            logger.info(
-                f"Found {len(filtered_jobs)} jobs for user {telegram_id}"
-            )
 
     except Exception as e:
         logger.error(f"Error refreshing jobs for user {telegram_id}: {e}")
