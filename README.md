@@ -1,5 +1,7 @@
 # Job Notifier
 
+[![Uptime](https://img.shields.io/uptimerobot/status/m805073265-929af88bcfa99492f67104a0)](https://stats.uptimerobot.com/cNFiyhIhjt/805073265)
+[![Uptime 30d](https://img.shields.io/uptimerobot/ratio/30/m805073265-929af88bcfa99492f67104a0)](https://stats.uptimerobot.com/cNFiyhIhjt/805073265)
 
 ## Description
 Fetches the latest jobs from top platforms and sends them directly to your Telegram
