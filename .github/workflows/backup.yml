@@ -1,0 +1,40 @@
+name: DB Backup
+
+on:
+  schedule:
+    - cron: "20 4 * * *"
+      timezone: "Europe/Warsaw"
+  workflow_dispatch:  # manual "Run workflow" button
+
+permissions:
+  id-token: write  # OIDC login to AWS, no stored keys
+  contents: read
+
+env:
+  AWS_REGION: eu-central-1  # Frankfurt, same as the bucket
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Runner's pg_dump is v16; Neon is v17, so use the v17 image
+      - name: Dump database
+        env:
+          NEON_DIRECT_URL: ${{ secrets.NEON_DIRECT_URL }}
+        run: |
+          docker run --rm -e NEON_DIRECT_URL postgres:17 \
+            sh -c 'pg_dump -Fc "$NEON_DIRECT_URL"' > backup.dump
+          ls -lh backup.dump
+
+      - name: Upload to S3
+        env:
+          BACKUP_BUCKET: ${{ secrets.BACKUP_BUCKET }}
+        run: |
+          aws s3 cp backup.dump "s3://$BACKUP_BUCKET/neon/$(date -u +%F).dump"
