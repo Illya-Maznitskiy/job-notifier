@@ -3,6 +3,7 @@ from datetime import date
 
 from aiogram import types
 from aiogram.exceptions import TelegramBadRequest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.crud.job import get_job_by_id
@@ -26,6 +27,7 @@ from src.telegram.job_utils import (
     create_vacancy_message,
     get_or_create_user,
 )
+from src.utils.telegram.job_filter import refresh_user_jobs
 
 
 MAX_VACANCIES_PER_DAY = 30
@@ -41,7 +43,8 @@ async def send_vacancy_to_user(
     try:
         user = await get_or_create_user(session, int(telegram_id), username)
 
-        if user.last_reset_date < date.today():
+        is_new_day = user.last_reset_date < date.today()
+        if is_new_day:
             user.refresh_count = 0
             user.vacancies_count = 0
             user.last_reset_date = date.today()
@@ -61,11 +64,20 @@ async def send_vacancy_to_user(
         user_filtered_jobs = await get_filtered_jobs_by_user(session, user.id)
         job_sent = False
 
+        # Saved list goes stale, rebuild it daily or when empty
+        if is_new_day or not user_filtered_jobs:
+            jobs = list((await session.execute(select(Job))).scalars())
+            await refresh_user_jobs(session, user.id, int(telegram_id), jobs)
+            user_filtered_jobs = await get_filtered_jobs_by_user(
+                session, user.id
+            )
+
         if not user_filtered_jobs:
             await bot.send_message(
                 telegram_id,
-                "You have no filters set ⏳ Use /add first",
+                "No jobs for you yet ⏳ Use /add to add keywords",
             )
+            logger.info(f"No filtered jobs for user {telegram_id}")
             return
 
         # check if user has already seen/applied/skipped this job
