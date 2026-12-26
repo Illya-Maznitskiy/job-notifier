@@ -39,6 +39,7 @@ flowchart LR
 
     subgraph Server["Home server · Docker"]
         APP["FastAPI app<br/>(one asyncio loop)"]
+        FETCH[Fetch loops]
         BOT[Aiogram bot]
         SCH[Daily notifications<br/>10:00 UTC]
     end
@@ -49,10 +50,13 @@ flowchart LR
     UR[UptimeRobot]
     GH[GitHub Actions]
 
-    DJ -- hourly --> APP
-    WEB -- every 12 h --> APP
-    JO -- every 12 h --> APP
-    APP --> DB
+    DJ -- hourly --> FETCH
+    WEB -- every 12 h --> FETCH
+    JO -- every 12 h --> FETCH
+    FETCH --> DB
+    FETCH --- APP
+    DB <--> BOT
+    DB --> SCH
     APP --- BOT
     APP --- SCH
     BOT <--> TG
