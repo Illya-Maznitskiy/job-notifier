@@ -117,17 +117,19 @@ async def refresh_jobs(message: types.Message) -> None:
                 )
                 return
 
-            total = len(filtered_jobs)
-            new_count = sum(
-                1
-                for job, _ in filtered_jobs
-                if job.id not in old_ids and job.id not in seen_ids
-            )
+            job_ids = {job.id for job, _ in filtered_jobs}
+            unseen_ids = job_ids - seen_ids
+            new_count = len(unseen_ids - old_ids)
+            left = len(unseen_ids)
+            logger.info(f"User {telegram_id}: {new_count} new, {left} to see")
+
             if new_count:
-                reply = f"✅ {new_count} new jobs for you ({total} total)"
+                reply = f"✅ {new_count} new jobs, {left} to see. Use /vacancy"
+            elif left:
+                reply = f"No new jobs, but {left} to see 👀 Use /vacancy"
             else:
-                reply = f"No new jobs since last refresh ({total} total) 😴"
-            await message.answer(f"{reply}. Use /vacancy")
+                reply = "You've seen all jobs 😴 Try more keywords: /add"
+            await message.answer(reply)
 
     except Exception as e:
         logger.error(f"Error refreshing jobs for user {telegram_id}: {e}")
