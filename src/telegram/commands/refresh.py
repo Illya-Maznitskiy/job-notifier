@@ -6,6 +6,8 @@ from sqlalchemy import select
 from src.db.crud.user_keyword import get_user_all_keywords
 from src.db.db import AsyncSessionLocal
 from src.db.models.job import Job
+from src.db.models.user_filtered_job import UserFilteredJob
+from src.db.models.user_job import UserJob
 from logs.logger import logger
 from src.telegram.bot_config import dp
 from aiogram.filters import Command
@@ -78,6 +80,20 @@ async def refresh_jobs(message: types.Message) -> None:
 
             await message.answer("⏳ Filtering jobs, please wait…")
 
+            # Saved and seen jobs before refresh, to count new ones
+            old_ids = set(
+                await session.scalars(
+                    select(UserFilteredJob.job_id).where(
+                        UserFilteredJob.user_id == user_id
+                    )
+                )
+            )
+            seen_ids = set(
+                await session.scalars(
+                    select(UserJob.job_id).where(UserJob.user_id == user_id)
+                )
+            )
+
             jobs = list((await session.execute(select(Job))).scalars())
             filtered_jobs = await refresh_user_jobs(
                 session, user_id, telegram_id, jobs
@@ -101,10 +117,17 @@ async def refresh_jobs(message: types.Message) -> None:
                 )
                 return
 
-            await message.answer(
-                f"✅ Found {len(filtered_jobs)} relevant jobs. Use "
-                f"/vacancy to get your jobs"
+            total = len(filtered_jobs)
+            new_count = sum(
+                1
+                for job, _ in filtered_jobs
+                if job.id not in old_ids and job.id not in seen_ids
             )
+            if new_count:
+                reply = f"✅ {new_count} new jobs for you ({total} total)"
+            else:
+                reply = f"No new jobs since last refresh ({total} total) 😴"
+            await message.answer(f"{reply}. Use /vacancy")
 
     except Exception as e:
         logger.error(f"Error refreshing jobs for user {telegram_id}: {e}")
