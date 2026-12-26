@@ -28,6 +28,46 @@ Fetches the latest jobs from top platforms and sends them directly to your Teleg
 - Scores jobs by your weighted keywords
 
 
+## Architecture
+```mermaid
+flowchart LR
+    subgraph Sources
+        DJ[Djinni RSS]
+        WEB[DOU, JustJoin, NoFluff,<br/>Pracuj, Bulldog]
+        JO[Jooble API]
+    end
+
+    subgraph Server["Home server · Docker"]
+        APP["FastAPI app<br/>(one asyncio loop)"]
+        BOT[Aiogram bot]
+        SCH[Daily notifications<br/>10:00 UTC]
+    end
+
+    DB[(PostgreSQL<br/>Neon)]
+    TG([Telegram users])
+    S3[(AWS S3<br/>backups)]
+    UR[UptimeRobot]
+    GH[GitHub Actions]
+
+    DJ -- hourly --> APP
+    WEB -- every 12 h --> APP
+    JO -- every 12 h --> APP
+    APP --> DB
+    APP --- BOT
+    APP --- SCH
+    BOT <--> TG
+    SCH --> TG
+    UR -- /healthz via Cloudflare Tunnel --> APP
+    DB -- daily pg_dump --> GH
+    GH --> S3
+```
+
+- **One process:** FastAPI starts the bot, fetch loops and scheduler as asyncio tasks.
+- **Scoring:** jobs are ranked by each user's weighted keywords.
+- **Monitoring:** `/healthz` returns 503 if the bot or DB is down.
+- **Backups:** GitHub Actions dumps the DB daily to S3.
+
+
 ## Setup
 Requires Python 3.13.
 ```bash
