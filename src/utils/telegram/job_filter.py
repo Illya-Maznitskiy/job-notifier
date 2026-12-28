@@ -1,4 +1,3 @@
-import asyncio
 import re
 from datetime import datetime, timezone
 from typing import List, Tuple
@@ -27,6 +26,16 @@ REGION_MAP = {
 }
 
 
+# Only add bonus, a job must also match a skill keyword
+LEVEL_WORDS = {"trainee", "intern", "junior", "middle", "senior", "lead"}
+
+
+def has_word(text: str, word: str) -> bool:
+    """Match word not inside another word."""
+    pattern = rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])"
+    return re.search(pattern, text) is not None
+
+
 def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
     """Score job based on keyword relevance."""
     try:
@@ -37,14 +46,21 @@ def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
         else:
             skills = skills.lower()
 
-        score = 0
-        for keyword, weight in keyword_weights.items():
-            if keyword in title:
-                score += weight
-            elif keyword in skills:
-                score += weight // 2
+        # Users with only level words keep matching by level
+        needs_skill = any(k not in LEVEL_WORDS for k in keyword_weights)
 
-        return score
+        score, skill_hit = 0, False
+        for keyword, weight in keyword_weights.items():
+            if has_word(title, keyword):
+                score += weight
+            elif has_word(skills, keyword):
+                score += weight // 2
+            else:
+                continue
+            if keyword not in LEVEL_WORDS:
+                skill_hit = True
+
+        return score if skill_hit or not needs_skill else 0
     except Exception as e:
         logger.warning(
             f"Failed to score job '{getattr(job, 'title', None)}': {e}"
@@ -137,36 +153,3 @@ async def refresh_user_jobs(
     ]
     await create_user_filtered_jobs(session, entries)
     return filtered_jobs
-
-
-async def main() -> None:
-    """Run a mock job scoring example."""
-    try:
-        # Mock a job (use Job ORM object, not dict)
-        job = Job(
-            id=1,
-            title="Python Developer",
-            company="ABC",
-            skills=["python"],
-            url="https://...",
-        )
-
-        jobs = [job]
-
-        # Mock user keywords instead of fetching from DB
-        keyword_weights = {"python": 10}
-
-        # Filter jobs using mocked ORM object
-        filtered_jobs = []
-        for job in jobs:
-            score = score_job(job, keyword_weights)
-            if score > SCORE_THRESHOLD:
-                filtered_jobs.append((job, score))
-
-        print(filtered_jobs)
-    except Exception as e:
-        logger.warning(f"Failed in mock main: {e}")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
