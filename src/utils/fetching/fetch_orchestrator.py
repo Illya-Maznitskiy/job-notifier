@@ -1,4 +1,5 @@
 import asyncio
+import time
 
 from src.fetchers.justjoin.justjoin import (
     run_fetch_and_save_jobs as fetch_justjoin,
@@ -37,19 +38,27 @@ async def run_all_fetchers() -> list[dict]:
     Runs all job fetchers and combines their results.
     """
     all_jobs = []
+    summary = []
 
     for name, fetcher in FETCHERS.items():
         logger.info("-" * 60)
         log_resources()
         logger.info(f"Fetching jobs from {name}...")
+        start = time.monotonic()
+        count = 0
         try:
-            jobs = await fetcher()
+            jobs = await fetcher() or []  # some fetchers return None
             all_jobs.extend(jobs)
+            count = len(jobs)
         except Exception as e:
             logger.error(f"Error fetching from {name}: {e}", exc_info=True)
         finally:
             log_resources()
+        seconds = round(time.monotonic() - start)
+        icon = "✅" if count else "❌"
+        summary.append(f"{icon} {name}: {count} jobs, {seconds}s")
 
+    logger.info("Fetch summary:\n" + "\n".join(summary))
     logger.info(f"Total jobs fetched: {len(all_jobs)}")
 
     return all_jobs
