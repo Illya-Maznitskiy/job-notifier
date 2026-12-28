@@ -27,7 +27,10 @@ REGION_MAP = {
 
 
 # Only add bonus, a job must also match a skill keyword
-LEVEL_WORDS = {"trainee", "intern", "junior", "middle", "senior", "lead"}
+LEVEL_WORDS = {
+    "trainee", "intern", "jr", "jun", "junior", "mid", "middle",
+    "regular", "sr", "senior", "lead", "principal",
+}
 
 
 def has_word(text: str, word: str) -> bool:
