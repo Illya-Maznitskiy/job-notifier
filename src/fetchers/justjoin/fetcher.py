@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import Tuple, Dict, Any, List
 
 from playwright.async_api import (
@@ -15,9 +16,7 @@ from playwright.async_api import (
 )
 
 from src.config import JUST_JOIN_HEADLESS, JUST_JOIN_URL
-from src.fetchers.justjoin.pagination import (
-    scroll_and_fetch_jobs,
-)
+from src.fetchers.justjoin.pagination import fetch_all_pages
 from logs.logger import logger
 from src.utils.fetching.anti_block import get_random_user_agent
 
@@ -40,7 +39,7 @@ async def setup_page(playwright: Playwright, url: str) -> Tuple[Browser, Page]:
         ua = get_random_user_agent()
         logger.info(f"User-agent: {ua}")
         page = await browser.new_page(
-            viewport=ViewportSize(width=600, height=400)
+            viewport=ViewportSize(width=600, height=400), user_agent=ua
         )
         await page.route("**/*", block_resources)
         await page.goto(url)
@@ -60,71 +59,43 @@ async def setup_page(playwright: Playwright, url: str) -> Tuple[Browser, Page]:
         raise
 
 
+async def text_of(card: ElementHandle, selector: str) -> str | None:
+    """Return stripped text of first match, or None."""
+    el = await card.query_selector(selector)
+    text = await el.text_content() if el else None
+    return text.strip() if text else None
+
+
+def parse_salary(
+    amount: str | None, unit: str | None
+) -> Tuple[str | None, str | None]:
+    """Turn '10 397 - 15 803', 'PLN/month' into average and currency."""
+    digits = re.sub(r"\s", "", amount or "")  # "10 397" uses nbsp
+    numbers = [int(n) for n in re.findall(r"\d+", digits)]
+    if not numbers:
+        return None, None
+    currency = unit.split("/")[0] if unit else None
+    return str(sum(numbers) // len(numbers)), currency
+
+
 async def parse_job_offer(offer: ElementHandle) -> Dict[str, Any]:
-    """
-    Extract job details asynchronously from a job offer element.
-    """
-    title_el = await offer.query_selector("h3")
-    title = (await title_el.text_content()).strip() if title_el else "Unknown"
-
-    href = await offer.get_attribute("href")
-    job_url = f"https://justjoin.it{href}" if href else None
-
-    company_el = await offer.query_selector(
-        "p.MuiTypography-root.MuiTypography-body1"
+    """Extract job details from the card around an offer link."""
+    card = await offer.query_selector("xpath=..")  # div.oc-container
+    salary, currency = parse_salary(
+        await text_of(card, "span.oc-salary-amount"),
+        await text_of(card, "span.oc-salary-unit"),
     )
-    company = (
-        (await company_el.text_content()).strip() if company_el else "Unknown"
-    )
-    log_resources()
-
-    salary_els = await offer.query_selector_all("div.mui-18ypp16 span")
-    if len(salary_els) >= 2:
-        min_salary_text = await salary_els[0].text_content()
-        max_salary_text = await salary_els[1].text_content()
-        currency_el = await offer.query_selector(
-            "div.mui-18ypp16 span.mui-1m61siv"
-        )
-        currency_text = (
-            await currency_el.text_content() if currency_el else None
-        )
-
-        try:
-            min_salary = int(min_salary_text.replace(" ", ""))
-            max_salary = int(max_salary_text.replace(" ", ""))
-            average_salary = (min_salary + max_salary) // 2
-            salary = str(average_salary)
-            currency = currency_text.strip() if currency_text else None
-        except ValueError:
-            salary = None
-            currency = None
-    else:
-        salary = None
-        currency = None
-    log_resources()
-
-    location_el = await offer.query_selector("span.mui-1o4wo1x")
-    location = (
-        (await location_el.text_content()).strip() if location_el else None
-    )
-
-    skill_els = await offer.query_selector_all(
-        "div.skill-tag-1 div.mui-jikuwi"
-    )
-    skills = [
-        s.strip()
-        for s in (await asyncio.gather(*[s.text_content() for s in skill_els]))
-    ]
-    log_resources()
+    skill_els = await card.query_selector_all("div.oc-skill")
+    skills = await asyncio.gather(*[s.text_content() for s in skill_els])
 
     return {
-        "title": title.strip() if title else "Unknown",
-        "url": job_url,
-        "company": company.strip() if company else "Unknown",
-        "salary": salary.strip() if salary else None,
-        "currency": currency.strip() if currency else None,
-        "location": location.strip() if location else None,
-        "skills": [s.strip() for s in skills],
+        "title": await text_of(card, "h3.oc-title") or "Unknown",
+        "url": await offer.get_attribute("href"),  # already absolute
+        "company": await text_of(card, ".oc-company-meta p") or "Unknown",
+        "salary": salary,
+        "currency": currency,
+        "location": await text_of(card, ".oc-meta-text.oc-ellipsis"),
+        "skills": [s.strip() for s in skills if s and s.strip()],
     }
 
 
@@ -143,8 +114,7 @@ async def fetch_jobs() -> List[Dict[str, Any]]:
             browser, page = await setup_page(p, url)
             log_resources()
 
-            # Scroll and fetch incrementally
-            results = await scroll_and_fetch_jobs(page)
+            results = await fetch_all_pages(page)
             log_resources()
 
             await browser.close()
