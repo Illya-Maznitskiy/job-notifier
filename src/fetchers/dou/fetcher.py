@@ -1,6 +1,5 @@
 import re
 
-from tqdm.asyncio import tqdm_asyncio
 from playwright.async_api import async_playwright, ViewportSize
 
 from src.config import DOU_URL, DOU_HEADLESS, DOU_MAX_JOBS
@@ -45,9 +44,7 @@ async def fetch_jobs() -> list[dict]:
             count = await job_cards.count()
             logger.debug(f"Found {count} job listings.")
 
-            for i in tqdm_asyncio(
-                range(count), desc="Fetching jobs", mininterval=120.0
-            ):
+            for i in range(count):
                 if len(all_jobs) >= DOU_MAX_JOBS:
                     logger.info(
                         f"Reached max job count of "

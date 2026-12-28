@@ -3,7 +3,6 @@ from typing import Dict, Any, List
 import requests
 
 from dotenv import load_dotenv
-from tqdm.asyncio import tqdm_asyncio
 
 from logs.logger import logger
 from src.config import (
@@ -81,9 +80,7 @@ def fetch_jooble_jobs(max_jobs: int = JOOBLE_MAX_JOBS) -> List[Dict[str, Any]]:
                 job["url"] = job.pop("link")
             jobs[i] = ensure_company_name(job)
 
-        for i, job in enumerate(
-            tqdm_asyncio(jobs, desc="Fetching jobs", mininterval=120.0), 1
-        ):
+        for i, job in enumerate(jobs, 1):
             company = job.get("company") or "Unknown Company"
             title = job.get("title", "No Title")
             logger.debug(f"{i:>3}. {title.strip():<60} @ {company.strip()}")
