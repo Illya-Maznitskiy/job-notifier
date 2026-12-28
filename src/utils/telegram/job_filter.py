@@ -31,12 +31,24 @@ LEVEL_WORDS = {
     "trainee", "intern", "jr", "jun", "junior", "mid", "middle",
     "regular", "sr", "senior", "lead", "principal",
 }
+JUNIOR_WORDS = {"trainee", "intern", "jr", "jun", "junior"}
+SENIOR_WORDS = {"sr", "senior", "lead", "principal"}
+MID_WORDS = {"jr", "jun", "junior", "regular", "mid", "middle"}
 
 
 def has_word(text: str, word: str) -> bool:
     """Match word not inside another word."""
     pattern = rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])"
     return re.search(pattern, text) is not None
+
+
+def too_senior(title: str, keywords: set[str]) -> bool:
+    """Junior user, title only for seniors."""
+    if not JUNIOR_WORDS & keywords or SENIOR_WORDS & keywords:
+        return False
+    return any(has_word(title, w) for w in SENIOR_WORDS) and not any(
+        has_word(title, w) for w in MID_WORDS
+    )
 
 
 def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
@@ -48,6 +60,9 @@ def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
             skills = " ".join(skills).lower()
         else:
             skills = skills.lower()
+
+        if too_senior(title, set(keyword_weights)):
+            return 0
 
         # Users with only level words keep matching by level
         needs_skill = any(k not in LEVEL_WORDS for k in keyword_weights)
