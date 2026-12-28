@@ -174,6 +174,10 @@ async def add_keyword_save(message: Message, state: FSMContext) -> None:
     except ValueError:
         weight = 10  # default
 
+    if not -100 <= weight <= 100:
+        await message.answer("Please send a number from -100 to 100 🙏")
+        return
+
     async with AsyncSessionLocal() as session:
         for keyword in keywords:
             action = await add_or_update_user_keyword(
