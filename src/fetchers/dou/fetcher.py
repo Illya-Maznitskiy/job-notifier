@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright, ViewportSize
 from src.config import DOU_URL, DOU_HEADLESS, DOU_MAX_JOBS
 from src.fetchers.dou.pagination import click_all_pagination_buttons
 from logs.logger import logger
-from src.utils.fetching.anti_block import get_random_user_agent, random_wait
+from src.utils.fetching.anti_block import get_random_user_agent
 from src.utils.fetching.fetcher_optimization import block_resources
 
 
@@ -23,6 +23,7 @@ async def fetch_jobs() -> list[dict]:
     logger.info(f"Starting to fetch DOU all_jobs through {DOU_URL}")
 
     all_jobs: list[dict] = []
+    browser = None
 
     try:
         async with async_playwright() as p:
@@ -32,7 +33,7 @@ async def fetch_jobs() -> list[dict]:
             ua = get_random_user_agent()
             logger.info(f"User-agent: {ua}")
             page = await browser.new_page(
-                viewport=ViewportSize(width=600, height=400)
+                viewport=ViewportSize(width=600, height=400), user_agent=ua
             )
             await page.route("**/*", block_resources)
 
@@ -74,9 +75,6 @@ async def fetch_jobs() -> list[dict]:
                     f"{i+1:>3}. {clean_job['title']:<60} @ "
                     f"{clean_job.get('company', 'unknown')}"
                 )
-
-                # Anti-block delay
-                await random_wait(0.5, 5.0)
 
         logger.info(
             f"Finished fetching all_jobs. Total all_jobs fetched:"
