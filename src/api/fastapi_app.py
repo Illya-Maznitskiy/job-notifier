@@ -11,6 +11,7 @@ import uvicorn
 from logs.logger import logger
 from src.api.notifications_scheduler import notify_at_10am_daily
 from src.db.db import AsyncSessionLocal
+from src.telegram import telegram_bot
 from src.telegram.telegram_bot import start_bot
 from src.utils.fetching.job_loop import djinni_loop, job_process_loop
 from src.utils.resources_logging import log_resources
@@ -29,6 +30,8 @@ async def health_check(request: Request) -> JSONResponse:
     """Return 200 if bot and DB work, else 503."""
     if request.state.bot_task.done():
         return JSONResponse({"status": "bot stopped"}, status_code=503)
+    if not telegram_bot.bot_up:
+        return JSONResponse({"status": "bot down"}, status_code=503)
     try:
         await asyncio.wait_for(ping_db(), timeout=3)
     except Exception as e:

@@ -17,21 +17,33 @@ import src.telegram.commands.region  # noqa: F401
 from src.utils.resources_logging import log_resources
 
 
+RETRY_SECONDS = 60
+bot_up: bool = False  # True once Telegram answered, read by /healthz
+
+
 async def start_bot() -> None:
-    """Start Telegram bot polling loop."""
+    """Start Telegram bot polling, retry forever on errors."""
+    global bot_up
     logger.info("-" * 60)
     log_resources()
     logger.info("Starting bot...")
 
     try:
-        # Notify the admin
-        await notify_admin_startup()
-        log_resources()
+        while True:
+            try:
+                await bot.get_me()
+                bot_up = True
+                await notify_admin_startup()
+                log_resources()
+                await dp.start_polling(bot)
+                break
 
-        # Start the bot
-        await dp.start_polling(bot)
-    except Exception as err:
-        logger.exception(f"Bot crashed: {err}")
+            except Exception as err:
+                bot_up = False
+                logger.exception(
+                    f"Bot crashed: {err}, retry in {RETRY_SECONDS}s"
+                )
+                await asyncio.sleep(RETRY_SECONDS)
     finally:
         logger.info("Bot stopped.")
 
