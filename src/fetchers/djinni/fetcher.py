@@ -54,20 +54,22 @@ def parse_job_page(html: str) -> Dict[str, str]:
             continue
 
         info: Dict[str, str] = {}
-        company = (data.get("hiringOrganization") or {}).get("name")
-        if company:
+        org = data.get("hiringOrganization")  # dict or plain string
+        company = org.get("name") if isinstance(org, dict) else org
+        if isinstance(company, str) and company.strip():
             info["company"] = company.strip()
 
         areas = data.get("applicantLocationRequirements") or []
         if isinstance(areas, dict):
             areas = [areas]
         countries = [
-            a.get("address", {}).get("addressCountry")
+            a["address"].get("addressCountry")
             for a in areas
-            if isinstance(a, dict)
+            if isinstance(a, dict) and isinstance(a.get("address"), dict)
         ]
-        if any(countries):
-            info["location"] = ", ".join(c for c in countries if c)
+        countries = [c for c in countries if isinstance(c, str) and c]
+        if countries:
+            info["location"] = ", ".join(countries)
         return info
     return {}
 
@@ -97,7 +99,7 @@ async def enrich_job(
             response = await client.get(str(job["url"]))
             response.raise_for_status()
             job.update(parse_job_page(response.text))
-        except httpx.HTTPError as e:
+        except Exception as e:
             logger.warning(f"Djinni job page failed {job['url']}: {e}")
         await random_wait(0.5, 1.5)
 
