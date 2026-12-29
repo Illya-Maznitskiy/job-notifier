@@ -5,6 +5,7 @@ git pull
 docker build -t job-notifier .
 docker rm -f job-notifier 2>/dev/null || true   # remove old bot
 docker run -d --name job-notifier --restart unless-stopped \
+  --init \
   --memory=1g --cpus=1 \
   --log-opt max-size=10m --log-opt max-file=3 \
   --env-file .env -p 127.0.0.1:8000:8000 job-notifier   # localhost only
