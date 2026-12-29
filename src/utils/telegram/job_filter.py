@@ -31,8 +31,8 @@ LEVEL_WORDS = {
     "trainee", "intern", "jr", "jun", "junior", "mid", "middle",
     "regular", "sr", "senior", "lead", "principal",
 }
-JUNIOR_WORDS = {"trainee", "intern", "jr", "jun", "junior"}
 SENIOR_WORDS = {"sr", "senior", "lead", "principal"}
+NOT_SENIOR_WORDS = LEVEL_WORDS - SENIOR_WORDS
 MID_WORDS = {"jr", "jun", "junior", "regular", "mid", "middle"}
 
 
@@ -43,8 +43,8 @@ def has_word(text: str, word: str) -> bool:
 
 
 def too_senior(title: str, keywords: set[str]) -> bool:
-    """Junior user, title only for seniors."""
-    if not JUNIOR_WORDS & keywords or SENIOR_WORDS & keywords:
+    """True if a junior/middle user sees a senior-only job."""
+    if not NOT_SENIOR_WORDS & keywords or SENIOR_WORDS & keywords:
         return False
     return any(has_word(title, w) for w in SENIOR_WORDS) and not any(
         has_word(title, w) for w in MID_WORDS

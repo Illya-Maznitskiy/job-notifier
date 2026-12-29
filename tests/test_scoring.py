@@ -22,6 +22,8 @@ def make_job(title: str, skills: str = "") -> SimpleNamespace:
         ("Senior Python Dev", {"python": 10, "junior": 10}, 0),
         ("Regular/Senior Python", {"python": 10, "junior": 10}, 10),
         ("Senior Python Dev", {"python": 10, "senior": 10}, 20),
+        ("Senior Java Developer", {"java": 10, "middle": 10}, 0),
+        ("Middle/Senior Java Dev", {"java": 10, "middle": 10}, 20),
     ],
 )
 def test_score_job(title: str, keywords: dict, expected: int) -> None:
