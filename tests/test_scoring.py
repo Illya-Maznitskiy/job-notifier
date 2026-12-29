@@ -5,9 +5,11 @@ import pytest
 from src.utils.telegram.job_filter import score_job
 
 
-def make_job(title: str, skills: str = "") -> SimpleNamespace:
-    """Build a fake job with title and skills."""
-    return SimpleNamespace(title=title, skills=skills)
+def make_job(
+    title: str, skills: str = "", location: str = ""
+) -> SimpleNamespace:
+    """Build a fake job with title, skills and location."""
+    return SimpleNamespace(title=title, skills=skills, location=location)
 
 
 @pytest.mark.parametrize(
@@ -28,3 +30,21 @@ def make_job(title: str, skills: str = "") -> SimpleNamespace:
 )
 def test_score_job(title: str, keywords: dict, expected: int) -> None:
     assert score_job(make_job(title), keywords) == expected
+
+
+LVIV_USER = {"java": 10, "middle": 10, "lviv": 5}
+
+
+@pytest.mark.parametrize(
+    "title, location, keywords, expected",
+    [
+        ("Middle Business Analyst (Lviv, hybrid)", "", LVIV_USER, 0),
+        ("Java Developer", "Lviv", LVIV_USER, 15),
+        ("Python Developer", "Lviv", {"lviv": 5}, 5),
+    ],
+)
+def test_score_city(
+    title: str, location: str, keywords: dict, expected: int
+) -> None:
+    job = make_job(title, location=location)
+    assert score_job(job, keywords) == expected

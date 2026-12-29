@@ -34,6 +34,12 @@ LEVEL_WORDS = {
 SENIOR_WORDS = {"sr", "senior", "lead", "principal"}
 NOT_SENIOR_WORDS = LEVEL_WORDS - SENIOR_WORDS
 MID_WORDS = {"jr", "jun", "junior", "regular", "mid", "middle"}
+CITY_WORDS = {
+    "kyiv", "lviv", "odesa", "kharkiv", "dnipro",
+    "warsaw", "warszawa", "krakow", "kraków", "wroclaw",
+    "wrocław", "gdansk", "poznan", "remote",
+}
+BONUS_WORDS = LEVEL_WORDS | CITY_WORDS
 
 
 def has_word(text: str, word: str) -> bool:
@@ -55,6 +61,7 @@ def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
     """Score job based on keyword relevance."""
     try:
         title = (job.title or "").lower()
+        location = (job.location or "").lower()
         skills = job.skills or ""
         if isinstance(skills, list):
             skills = " ".join(skills).lower()
@@ -64,21 +71,24 @@ def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
         if too_senior(title, set(keyword_weights)):
             return 0
 
-        # Users with only level words keep matching by level
-        needs_skill = any(k not in LEVEL_WORDS for k in keyword_weights)
+        # Users with skills need at least one skill match
+        has_skills = any(k not in BONUS_WORDS for k in keyword_weights)
 
         score, skill_hit = 0, False
         for keyword, weight in keyword_weights.items():
-            if has_word(title, keyword):
+            if has_word(title, keyword) or has_word(location, keyword):
                 score += weight
             elif has_word(skills, keyword):
                 score += weight // 2
             else:
                 continue
-            if keyword not in LEVEL_WORDS:
+            if keyword not in BONUS_WORDS:
                 skill_hit = True
 
-        return score if skill_hit or not needs_skill else 0
+        if has_skills and not skill_hit:
+            return 0  # user has skills, but none matched
+        return score
+
     except Exception as e:
         logger.warning(
             f"Failed to score job '{getattr(job, 'title', None)}': {e}"
