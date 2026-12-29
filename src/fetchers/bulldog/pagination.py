@@ -35,7 +35,7 @@ async def get_bulldog_max_pages(page: Page) -> int:
 def bulldog_pages(start: int = 1, end: int = 5) -> List[str]:
     """Generate BulldogJob page URLs for pagination."""
     pages = [
-        f"https://bulldogjob.com/companies/jobs/s/page,{i}"
+        f"{BULLDOG_URL.rstrip('/')}/page,{i}"
         for i in range(start, end + 1)
     ]
     logger.info(f"Generated {len(pages)} BulldogJob page URLs: {pages}")

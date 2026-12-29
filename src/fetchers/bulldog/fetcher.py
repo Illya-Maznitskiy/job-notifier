@@ -82,14 +82,17 @@ async def fetch_bulldog_jobs() -> List[Dict[str, Any]]:
             ua = get_random_user_agent()
             logger.info(f"User-agent: {ua}")
             page = await browser.new_page(
-                viewport=ViewportSize(width=600, height=400)
+                viewport=ViewportSize(width=600, height=400), user_agent=ua
             )
             await page.route("**/*", block_resources)
 
             max_pages = await get_bulldog_max_pages(page)
 
             # Loop through multiple pages
-            for url in bulldog_pages(start=1, end=max_pages):
+            pages = bulldog_pages(start=1, end=max_pages)
+            for n, url in enumerate(pages, 1):
+                if n > 1:
+                    await random_wait()  # real request, be polite
                 logger.info(f"Fetching Bulldog page: {url}")
                 await page.goto(url)
                 await page.wait_for_selector(
@@ -123,9 +126,6 @@ async def fetch_bulldog_jobs() -> List[Dict[str, Any]]:
                         logger.warning(
                             f"Skipped job #{i} due to missing title or URL"
                         )
-
-                    # Anti-block delay
-                    await random_wait(0.5, 5.0)
 
                 if len(all_jobs) >= BULLDOG_MAX_JOBS:
                     break
