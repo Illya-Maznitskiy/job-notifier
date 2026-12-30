@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from logs.logger import logger
 from src.db.db import AsyncSessionLocal
-from src.db.models import Job, User, UserJob
+from src.db.models import Job, User, UserFilteredJob, UserJob
 from src.db.crud.user_keyword import get_user_all_keywords
 from src.telegram.bot_config import (
     bot,
@@ -17,18 +17,22 @@ from src.telegram.bot_config import (
 from src.utils.telegram.job_filter import refresh_user_jobs
 
 
-async def count_new_jobs(
+async def count_jobs(
     session: AsyncSession, user: User, jobs: list[Job]
-) -> int:
-    """Refresh user's jobs, count ones not sent yet."""
+) -> tuple[int, int]:
+    """Refresh user's jobs, return new and unseen counts."""
+    old_ids = set(await session.scalars(
+        select(UserFilteredJob.job_id)
+        .where(UserFilteredJob.user_id == user.id)
+    ))
+    seen_ids = set(await session.scalars(
+        select(UserJob.job_id).where(UserJob.user_id == user.id)
+    ))
     filtered = await refresh_user_jobs(
         session, user.id, user.telegram_id, jobs
     )
-    result = await session.execute(
-        select(UserJob.job_id).where(UserJob.user_id == user.id)
-    )
-    sent = set(result.scalars())
-    return sum(1 for job, _ in filtered if job.id not in sent)
+    unseen = {job.id for job, _ in filtered} - seen_ids
+    return len(unseen - old_ids), len(unseen)
 
 
 async def send_notification(
@@ -37,8 +41,8 @@ async def send_notification(
     """Helper function for sending notification."""
     try:
         telegram_id = user.telegram_id
-        new_count = await count_new_jobs(session, user, jobs)
-        logger.info(f"User {telegram_id} has {new_count} new jobs")
+        new_count, left = await count_jobs(session, user, jobs)
+        logger.info(f"User {telegram_id}: {new_count} new, {left} to see")
 
         if new_count:
             keywords = await get_user_all_keywords(session, user.id)
@@ -46,6 +50,8 @@ async def send_notification(
             msg = random.choice(NOTIFICATION_MESSAGES).format(
                 count=new_count, keywords=names
             )
+        elif left:
+            msg = f"No new jobs today, but {left} waiting 👀 /vacancy"
         else:
             msg = "No new jobs today. Try more keywords with /add 😉"
 

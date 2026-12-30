@@ -76,10 +76,10 @@ READY_VACANCY_GIFS = [
 NOTIFICATION_MESSAGES = [
     "Hey, {count} new jobs for {keywords}! Try /vacancy 👀",
     "{count} fresh jobs for {keywords}? Run /vacancy 😎",
-    "Don’t miss {count} jobs for {keywords}! Use /vacancy 🔥",
-    "Don’t snooze! {count} jobs for {keywords} 👉 /vacancy 😴",
-    "{count} opportunities for {keywords} are waiting! /vacancy ✨",
-    "{count} jobs incoming for {keywords}! /vacancy 🚀",
+    "Don’t miss {count} new jobs for {keywords}! Use /vacancy 🔥",
+    "Don’t snooze! {count} new jobs for {keywords} 👉 /vacancy 😴",
+    "{count} new opportunities for {keywords} are waiting! /vacancy ✨",
+    "{count} new jobs incoming for {keywords}! /vacancy 🚀",
 ]
 NOTIFICATION_GIFS = [
     "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDlrOWdqMmpicnJ0cGpidTd4Mmd0MHBkbjlnZ3Y3OGluaW0xbmg4eCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fUQ4rhUZJYiQsas6WD/giphy.gif",
