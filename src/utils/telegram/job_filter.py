@@ -134,11 +134,6 @@ async def filter_jobs_for_user(
                 k_clean = k.strip().lower()
                 if k_clean:
                     keyword_weights[k_clean] = kw.weight
-                    logger.info(
-                        f"Filtering keyword '{k_clean}' "
-                        f"with weight {kw.weight} "
-                        f"for user {telegram_id}"
-                    )
         logger.info(
             f"Fetched keywords for user {telegram_id}: {keyword_weights}"
         )
