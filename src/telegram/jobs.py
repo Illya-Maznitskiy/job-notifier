@@ -80,12 +80,8 @@ async def send_vacancy_to_user(
             logger.info(f"No filtered jobs for user {telegram_id}")
             return
 
-        # check if user has already seen/applied/skipped this job
+        # List has only unseen jobs, send the first one that exists
         for ufj in user_filtered_jobs:
-            user_job = await get_user_job(session, user.id, ufj.job_id)
-            if user_job and user_job.status in ("sent", "applied", "skipped"):
-                continue
-
             job: Job | None = await session.get(Job, ufj.job_id)
             if not job:
                 continue
