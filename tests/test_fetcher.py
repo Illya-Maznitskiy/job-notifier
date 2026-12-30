@@ -10,7 +10,9 @@ async def test_pracuj_fetcher_basic() -> None:
     # Fast fake fetch
     with patch(
         "src.fetchers.pracuj.pracuj.fetch_pracuj_jobs", new_callable=AsyncMock
-    ) as mock_fetch:
+    ) as mock_fetch, patch(
+        "src.fetchers.pracuj.pracuj.save_jobs_to_db", new_callable=AsyncMock
+    ):
         mock_fetch.return_value = [{"title": "Python Dev", "company": "Acme"}]
         jobs = await fetch_pracuj()
         assert isinstance(jobs, list)

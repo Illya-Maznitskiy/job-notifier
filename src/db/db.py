@@ -1,16 +1,7 @@
-import asyncio
 import os
-from typing import AsyncGenerator
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import (
-    create_async_engine,
-    AsyncSession,
-    async_sessionmaker,
-)
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from dotenv import load_dotenv
-
-from logs.logger import logger
 
 
 load_dotenv()
@@ -37,26 +28,3 @@ AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     expire_on_commit=False,
 )
-
-
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """Yield async DB session safely."""
-    try:
-        async with AsyncSessionLocal() as session:
-            yield session
-    except Exception as e:
-        logger.error(f"Session creation failed: {e}")
-
-
-async def test_connection() -> None:
-    """Test DB connection."""
-    try:
-        async with AsyncSessionLocal() as session:
-            result = await session.execute(text("SELECT 1"))
-            logger.info(f"Test query result: {result.scalar()}")
-    except Exception as e:
-        logger.error(f"DB connection failed: {e}")
-
-
-if __name__ == "__main__":
-    asyncio.run(test_connection())
