@@ -26,19 +26,26 @@ REGION_MAP = {
 }
 
 
-# Only add bonus, a job must also match a skill keyword
-LEVEL_WORDS = {
-    "trainee", "intern", "jr", "jun", "junior", "mid", "middle",
-    "regular", "sr", "senior", "lead", "principal",
+SENIOR_WORDS = {
+    "sr", "senior", "lead", "principal",
+    "starszy", "staff", "head", "architect",
 }
-SENIOR_WORDS = {"sr", "senior", "lead", "principal"}
-NOT_SENIOR_WORDS = LEVEL_WORDS - SENIOR_WORDS
-MID_WORDS = {"jr", "jun", "junior", "regular", "mid", "middle"}
+JUNIOR_MID_WORDS = {
+    "trainee", "intern", "jr", "jun", "junior",
+    "mid", "middle", "regular", "młodszy", "mlodszy",
+}
+SYNONYMS = {
+    "junior": ["młodszy", "mlodszy"],
+    "senior": ["starszy"],
+}
+LEVEL_WORDS = SENIOR_WORDS | JUNIOR_MID_WORDS
 CITY_WORDS = {
     "kyiv", "lviv", "odesa", "kharkiv", "dnipro",
     "warsaw", "warszawa", "krakow", "kraków", "wroclaw",
-    "wrocław", "gdansk", "poznan", "remote",
+    "wrocław", "gdansk", "gdańsk", "poznan", "poznań",
+    "remote", "ukraine", "poland",
 }
+# Only add bonus, a job must also match a skill keyword
 BONUS_WORDS = LEVEL_WORDS | CITY_WORDS
 
 
@@ -48,13 +55,21 @@ def has_word(text: str, word: str) -> bool:
     return re.search(pattern, text) is not None
 
 
+def matches(text: str, keyword: str) -> bool:
+    """Match keyword or its synonyms as whole words."""
+    variants = [keyword] + SYNONYMS.get(keyword, [])
+    return any(has_word(text, v) for v in variants)
+
+
 def too_senior(title: str, keywords: set[str]) -> bool:
     """True if a junior/middle user sees a senior-only job."""
-    if not NOT_SENIOR_WORDS & keywords or SENIOR_WORDS & keywords:
+    wants_junior_mid = JUNIOR_MID_WORDS & keywords
+    wants_senior = SENIOR_WORDS & keywords
+    if not wants_junior_mid or wants_senior:
         return False
-    return any(has_word(title, w) for w in SENIOR_WORDS) and not any(
-        has_word(title, w) for w in MID_WORDS
-    )
+    senior_title = any(has_word(title, w) for w in SENIOR_WORDS)
+    junior_mid_title = any(has_word(title, w) for w in JUNIOR_MID_WORDS)
+    return senior_title and not junior_mid_title
 
 
 def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
@@ -76,9 +91,9 @@ def score_job(job: Job, keyword_weights: dict[str, int]) -> int:
 
         score, skill_hit = 0, False
         for keyword, weight in keyword_weights.items():
-            if has_word(title, keyword) or has_word(location, keyword):
+            if matches(title, keyword) or matches(location, keyword):
                 score += weight
-            elif has_word(skills, keyword):
+            elif matches(skills, keyword):
                 score += weight // 2
             else:
                 continue
