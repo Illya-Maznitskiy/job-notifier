@@ -21,7 +21,8 @@ async def handle_random_text(message: types.Message) -> None:
         logger.info(f"User {user_id} sent random text: {text!r}")
 
         await message.answer(
-            "Ehhh… letters? Symbols? I’m lost… 🫠 [Commands work better 🤖]"
+            "I only speak commands 🤖 /vacancy, /add · "
+            "Weird job or idea? /feedback"
         )
     except Exception as err:
         logger.exception(f"Failed handling random text: {err}")
