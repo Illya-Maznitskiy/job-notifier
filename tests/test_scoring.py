@@ -32,6 +32,10 @@ def make_job(
         ("Młodszy/Starszy Programista Python", {"python": 10, "junior": 10},
          20),
         ("Młodszy Programista Python", {"python": 10, "junior": 10}, 20),
+        ("Junior Python Dev", {"python": 10, "mlodszy": 10}, 20),
+        ("Mid DevOps Engineer", {"devops": 10, "middle": 10}, 20),
+        ("Regular Python Dev", {"python": 10, "mid": 10}, 20),
+        ("Sr Java Engineer", {"java": 10, "senior": 10}, 20),
     ],
 )
 def test_score_job(title: str, keywords: dict, expected: int) -> None:

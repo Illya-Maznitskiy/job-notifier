@@ -34,10 +34,12 @@ JUNIOR_MID_WORDS = {
     "trainee", "intern", "jr", "jun", "junior",
     "mid", "middle", "regular", "młodszy", "mlodszy",
 }
-SYNONYMS = {
-    "junior": ["młodszy", "mlodszy"],
-    "senior": ["starszy"],
-}
+# Any word in a group matches all others
+SYNONYM_GROUPS = [
+    {"junior", "jr", "jun", "młodszy", "mlodszy"},
+    {"middle", "mid", "regular"},
+    {"senior", "sr", "starszy"},
+]
 LEVEL_WORDS = SENIOR_WORDS | JUNIOR_MID_WORDS
 CITY_WORDS = {
     "kyiv", "lviv", "odesa", "kharkiv", "dnipro",
@@ -57,7 +59,7 @@ def has_word(text: str, word: str) -> bool:
 
 def matches(text: str, keyword: str) -> bool:
     """Match keyword or its synonyms as whole words."""
-    variants = [keyword] + SYNONYMS.get(keyword, [])
+    variants = next((g for g in SYNONYM_GROUPS if keyword in g), {keyword})
     return any(has_word(text, v) for v in variants)
 
 
