@@ -22,6 +22,8 @@ engine = create_async_engine(
     echo=False,
     pool_pre_ping=True,  # checks if a connection is alive before using it
     pool_recycle=1800,  # recycle connections every 30 minutes (seconds)
+    # Fail fast on dead connections after network blip (seconds)
+    connect_args={"timeout": 10, "command_timeout": 15},
 )
 
 AsyncSessionLocal = async_sessionmaker(
