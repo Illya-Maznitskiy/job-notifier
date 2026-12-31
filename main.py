@@ -17,7 +17,10 @@ from src.api.fastapi_app import app
 async def main() -> None:
     """Start FastAPI server with telegram bot and background jobs."""
     port = int(os.getenv("PORT", 8000))
-    config = uvicorn.Config(app, host="0.0.0.0", port=port)
+    # No access log, it's only /healthz pings
+    config = uvicorn.Config(
+        app, host="0.0.0.0", port=port, access_log=False
+    )
     server = uvicorn.Server(config)
     await server.serve()
 
