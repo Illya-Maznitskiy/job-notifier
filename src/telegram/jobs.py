@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.crud.job import get_job_by_id
 from src.db.crud.user_filtered_jobs import get_filtered_jobs_by_user
 from src.db.crud.user_job import (
+    count_skipped,
     get_user_job,
     create_user_job,
     update_user_job_status,
@@ -156,6 +157,11 @@ async def process_callback(callback_query: types.CallbackQuery) -> None:
                 # Update status
                 new_status = "applied" if action == "applied" else "skipped"
                 await update_user_job_status(session, user_job, new_status)
+                skips = (
+                    await count_skipped(session, user.id)
+                    if new_status == "skipped"
+                    else 0
+                )
 
         short_title = clean_short_title(job.title)
         reply_text = (
@@ -180,6 +186,11 @@ async def process_callback(callback_query: types.CallbackQuery) -> None:
                 meme_url = random.choice(APPLIED_GIFS)
                 await callback_query.message.answer_animation(meme_url)
                 logger.info(f"Sent meme to user {telegram_id}")
+
+        if skips and skips % 15 == 0:
+            await callback_query.message.answer(
+                "🤔 Jobs don't fit? Try /add or tell me: /feedback"
+            )
 
         # Send next vacancy safely
         try:

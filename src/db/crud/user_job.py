@@ -1,10 +1,20 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from logs.logger import logger
 from src.db.models.user_job import UserJob
+
+
+async def count_skipped(session: AsyncSession, user_id: int) -> int:
+    """Count jobs the user skipped."""
+    count = await session.scalar(
+        select(func.count()).select_from(UserJob).where(
+            UserJob.user_id == user_id, UserJob.status == "skipped"
+        )
+    )
+    return count or 0
 
 
 async def get_user_job(
