@@ -107,7 +107,7 @@ async def fetch_robota_ua_jobs() -> List[dict]:
             # Random User-Agent
             ua = get_random_user_agent()
             page = await browser.new_page(
-                viewport=ViewportSize(width=600, height=400)
+                viewport=ViewportSize(width=600, height=400), user_agent=ua
             )
             await page.route("**/*", block_resources)
             logger.info(f"User-agent: {ua}")

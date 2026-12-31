@@ -43,7 +43,7 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
             ua = get_random_user_agent()
             logger.info(f"User-agent: {ua}")
             page = await browser.new_page(
-                viewport=ViewportSize(width=1000, height=700)
+                viewport=ViewportSize(width=1000, height=700), user_agent=ua
             )
             await page.route("**/*", block_resources)
             await page.goto(url)
@@ -55,7 +55,7 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
                 consent_button = page.locator(
                     "button[data-action='consent'][data-action-type='accept']"
                 )
-                await consent_button.wait_for(state="visible", timeout=30_000)
+                await consent_button.wait_for(state="visible", timeout=5_000)
                 await consent_button.click()
                 logger.info("Cookie consent accepted (Akceptuj wszystkie).")
             except Exception as cookie_err:
@@ -90,6 +90,7 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
                     break
 
                 if await load_more_button.is_enabled():
+                    await random_wait(0.5, 5.0)  # anti-block
                     await page.evaluate(
                         "window.scrollTo(0, document.body.scrollHeight)"
                     )
@@ -143,7 +144,8 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
                         "h3.posting-title__position"
                     ).text_content()
                     company = await job.locator(
-                        "h4.company-name"
+                        "span:has(> inline-icon[commonicon='job_offer'])"
+                        " > span.tw-truncate"
                     ).text_content()
                     location_raw = await job.locator(
                         "[data-cy='location on the job offer listing']"
@@ -152,7 +154,7 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
                         "[data-cy='salary ranges on the job offer listing']"
                     ).text_content()
                     skills = await job.locator(
-                        "nfj-posting-item-tiles span.posting-tag"
+                        "[data-cy='category name on the job offer listing']"
                     ).all_text_contents()
                     href = await job.get_attribute("href")
 
@@ -175,9 +177,6 @@ async def fetch_nofluff_jobs(url: str) -> list[dict]:
                         f"{i+1:>3}. {job_data['title']:<60} @ "
                         f"{job_data['company']}"
                     )
-
-                    # Anti-block delay
-                    await random_wait(0.5, 5.0)
                 except Exception as job_err:
                     logger.warning(f"Failed to parse job {i+1}: {job_err}")
 
