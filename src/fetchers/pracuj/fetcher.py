@@ -46,6 +46,12 @@ def clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
+def clean_location(text: str) -> str:
+    """Keep work place, drop company HQ part."""
+    text = re.sub(r"Miejsce pracy\s*:", "", text.split("Siedziba firmy")[0])
+    return clean_text(text)
+
+
 async def safe_text(locator: Locator) -> str:
     """Return text content safely from locator."""
     try:
@@ -108,8 +114,7 @@ async def extract_job_data(
     title = await safe_text(job.locator("h2[data-test='offer-title']"))
     salary = await safe_text(job.locator("span[data-test='offer-salary']"))
     company = await safe_text(job.locator("h3[data-test='text-company-name']"))
-    city = await safe_text(job.locator("h4[data-test='text-region']"))
-    work_fmt = await safe_text(job.locator("ul.tiles_bfrsaoj li").first)
+    region = await safe_text(job.locator("h4[data-test='text-region']"))
 
     link = await safe_attr(
         job.locator(
@@ -141,8 +146,7 @@ async def extract_job_data(
         "title": clean_text(title),
         "company": clean_text(company),
         "salary": clean_text(salary),
-        "city": clean_text(city),
-        "work_format": clean_text(work_fmt),
+        "location": clean_location(region),
     }
 
 
@@ -178,7 +182,7 @@ async def fetch_pracuj_jobs(url: str) -> List[Dict[str, str]]:
         await page.wait_for_timeout(3000)
         await accept_cookies_if_present(page)
 
-        all_jobs = await paginate_jobs(page, PRACUJ_MAX_JOBS)
+        all_jobs = await paginate_jobs(page, url, PRACUJ_MAX_JOBS)
 
         await browser.close()
 
