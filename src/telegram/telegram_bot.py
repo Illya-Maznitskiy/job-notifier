@@ -1,4 +1,7 @@
 import asyncio
+from typing import Any, Awaitable, Callable
+
+from aiogram.types import Message
 
 from logs.logger import logger
 from src.telegram.bot_config import dp, bot
@@ -19,6 +22,19 @@ from src.utils.resources_logging import log_resources
 
 RETRY_SECONDS = 60
 bot_up: bool = False  # True once Telegram answered, read by /healthz
+
+
+@dp.message.outer_middleware()
+async def clear_state_on_command(
+    handler: Callable[[Message, dict], Awaitable[Any]],
+    message: Message,
+    data: dict[str, Any],
+) -> Any:
+    """Clear waiting state so any command gets answered."""
+    if message.text and message.text.startswith("/"):
+        await data["state"].clear()
+        data["raw_state"] = None
+    return await handler(message, data)
 
 
 async def start_bot() -> None:

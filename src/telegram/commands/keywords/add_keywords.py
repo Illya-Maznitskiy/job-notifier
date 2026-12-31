@@ -79,12 +79,6 @@ async def add_keyword_start(message: Message, state: FSMContext) -> None:
 async def add_keyword_receive(message: Message, state: FSMContext) -> None:
     """Receive keyword from user."""
     telegram_id = message.from_user.id
-
-    if message.text.startswith("/"):
-        await state.clear()
-        logger.info(f"Cleared previous state for user {telegram_id}")
-        return
-
     keywords = parse_keywords(message.text)
 
     async with AsyncSessionLocal() as session:
@@ -157,10 +151,6 @@ async def add_keyword_receive(message: Message, state: FSMContext) -> None:
 @dp.message(StateFilter(AddKeywordStates.waiting_for_weight))
 async def add_keyword_save(message: Message, state: FSMContext) -> None:
     """Save multiple keywords and weight in DB."""
-    if message.text.startswith("/"):
-        await state.clear()
-        return
-
     telegram_id = message.from_user.id
     data = await state.get_data()
     if "keywords" not in data:
