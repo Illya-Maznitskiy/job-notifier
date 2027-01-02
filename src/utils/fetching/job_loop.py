@@ -5,6 +5,7 @@ from logs.logger import logger
 from src.config import DJINNI_INTERVAL_HOURS
 from src.db.db import AsyncSessionLocal
 from src.fetchers.djinni.djinni import run_fetch_and_save_jobs as fetch_djinni
+from src.telegram.job_utils import alert_admin
 from src.utils.fetching.fetch_orchestrator import run_all_fetchers
 from src.utils.job_cleanup import delete_old_jobs
 from src.utils.resources_logging import log_resources
@@ -54,13 +55,21 @@ async def job_process_loop() -> None:
 
 
 async def djinni_loop() -> None:
-    """Fetch Djinni RSS every hour."""
+    """Fetch Djinni RSS every hour, alert admin if empty."""
     await asyncio.sleep(3 * 60)
+    empty_runs = 0
     while True:
+        jobs = []
         try:
-            await fetch_djinni()
+            jobs = await fetch_djinni()
         except Exception as e:
             logger.warning(f"Djinni fetch failed: {e}")
+
+        empty_runs = 0 if jobs else empty_runs + 1
+        # Alert once per break, not every hour
+        if empty_runs == 1:
+            await alert_admin("⚠️ No jobs from djinni")
+
         await asyncio.sleep(DJINNI_INTERVAL_HOURS * 60 * 60)
 
 

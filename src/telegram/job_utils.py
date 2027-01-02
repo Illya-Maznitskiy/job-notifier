@@ -53,6 +53,16 @@ async def notify_admin_startup() -> None:
         logger.warning("ADMIN_ID not set. Cannot notify admin on startup.")
 
 
+async def alert_admin(text: str) -> None:
+    """Send alert to admin, log on failure."""
+    try:
+        await bot.send_message(chat_id=ADMIN_ID, text=text)
+        logger.info("Sent alert to admin")
+    except Exception as e:
+        # Don't break fetch loops if Telegram is down
+        logger.error(f"Failed to alert admin: {e}")
+
+
 def clean_short_title(title: str, max_words: int = 3) -> str:
     """Make title shorter."""
     if not title:
